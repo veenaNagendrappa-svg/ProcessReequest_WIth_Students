@@ -9604,8 +9604,10 @@ function spGenerate(type){
   // Only check student count once the qty itself is valid — asking the
   // coordinator to "select N students" when N is a number the system won't
   // even accept is a contradictory, confusing pair of errors to show together.
+  // Also skipped entirely for student-sourced — fixed 1:1, no checkbox exists.
   const studentSection0 = document.getElementById('spStudentSection');
-  if(qtyValid && studentSection0 && studentSection0.style.display !== 'none'){
+  const isStudentSourced0 = r0 && r0.sourceSystem === 'Student';
+  if(qtyValid && !isStudentSourced0 && studentSection0 && studentSection0.style.display !== 'none'){
     const requiredQty0 = _currentGroupRequiredQty();
     const checkedCount0 = [...document.querySelectorAll('.sp-student-check:not(:disabled)')].filter(c=>c.checked).length;
     if(checkedCount0 < requiredQty0){
@@ -9674,8 +9676,17 @@ function spGenerate(type){
   // the next group.
   const studentSection = document.getElementById('spStudentSection');
   if(studentSection && studentSection.style.display !== 'none'){
-    const selectedChecks = [...document.querySelectorAll('.sp-student-check:not(:disabled):checked')];
-    const selected = selectedChecks.map(c => ({ code: c.dataset.code, name: c.dataset.name }));
+    const isStudentSourced1 = r0 && r0.sourceSystem === 'Student';
+    let selected;
+    if(isStudentSourced1){
+      // Fixed 1:1 — no checkbox to read, the single nominated student always
+      // fills the single placement.
+      const studs = r0.students || (r0.studentName ? [{name:r0.studentName, code:r0.studentCode||r0.studentId||''}] : []);
+      selected = studs.slice(0,1).map(s => ({ code: String(s.code||s.studentCode||''), name: s.name||s.studentName||'' }));
+    } else {
+      const selectedChecks = [...document.querySelectorAll('.sp-student-check:not(:disabled):checked')];
+      selected = selectedChecks.map(c => ({ code: c.dataset.code, name: c.dataset.name }));
+    }
     let cursor = 0;
     group.drafts.forEach(d => {
       const slots = d.qty || 1;
@@ -10847,8 +10858,13 @@ function showStandardInput(agId, shift, agency) {
   div.className = 'alloc-inline';
   div.id = 'ai-' + agId;
   div.onclick = e => e.stopPropagation();
+  // Student-sourced: qty is fixed at 1, same as the Review panel's lock —
+  // no real choice exists here either, so the spinner shouldn't imply one.
+  const isStudentSourced = r && r.sourceSystem === 'Student';
+  const qtyAttrs = isStudentSourced ? 'disabled title="Fixed for student-initiated requests"' : '';
   div.innerHTML = `
     <input class="qty-input" type="number" min="1" max="${remaining}" value="${remaining}" id="qi-${agId}"
+      ${qtyAttrs}
       onclick="event.stopPropagation()"
       oninput="validateAllocQty('${agId}',${remaining})">
     <button class="btn-sel" id="btn-sel-${agId}" onclick="event.stopPropagation();confirmAlloc('${agId}','${shift}','${agency}')">Select</button>
@@ -12643,6 +12659,7 @@ function renderStudentSection(){
     return;
   }
   section.style.display = '';
+  const isStudentSourced = r.sourceSystem === 'Student';
   const allocatedCodes = getAllocatedStudentCodesForReq(currentAllocReqId);
   tbody.innerHTML = studs.map((s,i)=>{
     const code = String(s.code||s.studentCode||('stu'+i));
@@ -12654,8 +12671,16 @@ function renderStudentSection(){
     const seedNum = Math.abs((name+code).split('').reduce((a,c)=>a + c.charCodeAt(0), 0));
     const prereqTotal = 8 + (seedNum % 6);
     const prereqDone  = Math.max(0, prereqTotal - (seedNum % 5));
-    const checkboxCell = allocated
-      ? `<span class="sp-student-allocated-check" aria-hidden="true">✓</span><span style="position:absolute;left:-9999px;">Already allocated</span>`
+    // Student-sourced requests never present a real choice here — there is
+    // exactly one student and exactly one placement, always paired. Showing
+    // a fixed checkmark rather than an interactive (or disabled) checkbox
+    // makes that plain, rather than implying a selection that never actually
+    // varies. Also closer to real behaviour — student-sourced requests use
+    // a single-student preference panel in the real system, not this
+    // checkbox table at all; this is the closest practical middle ground
+    // given the table itself is being kept for both requester types.
+    const checkboxCell = (allocated || isStudentSourced)
+      ? `<span class="sp-student-allocated-check" aria-hidden="true">✓</span><span style="position:absolute;left:-9999px;">${isStudentSourced ? 'Fixed — single student request' : 'Already allocated'}</span>`
       : `<input type="checkbox" class="sp-student-check" id="${safeId}"
           data-code="${code}" data-name="${name}"
           checked
@@ -12692,6 +12717,14 @@ function validateSpStudents(){
   const section = document.getElementById('spStudentSection');
   const hint = document.getElementById('spStudentHint');
   if(!section || section.style.display === 'none'){ updateSpGenerateButtons(); return; }
+  const r = REQ_META[currentAllocReqId];
+  // Student-sourced: fixed 1:1, no checkbox exists to count — nothing to
+  // validate here at all.
+  if(r && r.sourceSystem === 'Student'){
+    if(hint){ hint.textContent = ''; hint.classList.remove('error'); }
+    updateSpGenerateButtons();
+    return;
+  }
   const requiredQty = _currentGroupRequiredQty();
   const checks = [...document.querySelectorAll('.sp-student-check:not(:disabled)')];
   const checkedCount = checks.filter(c=>c.checked).length;
