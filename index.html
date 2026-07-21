@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2438,13 +2439,15 @@ body.rotation-mode .ward-alloc-badge{display:none!important;}
 .sp-prereq-item.warn .sp-prereq-icon{color:#d97706;}
 .sp-prereq-item.warn .sp-prereq-item-status{color:#b45309;}
 
-/* ── Prerequisite list table (matches real "Edit Prerequisite" panel) ── */
-.sp-prereq-table{width:100%;border-collapse:collapse;font-size:12px;}
-.sp-prereq-table th{
-  font-size:10px;font-weight:600;color:#6b7280;text-align:left;padding:6px 6px;
-  border-bottom:1px solid #e2e5ea;text-transform:uppercase;letter-spacing:.04em;
-}
-.sp-prereq-table td{padding:9px 6px;border-bottom:1px solid #f0f2f5;color:#374151;vertical-align:middle;}
+/* ── Prerequisite list — stacked key-value format (matches the real
+   "Edit Prerequisite" panel's actual layout, not a table) ── */
+.sp-prereq-stack-list{display:flex;flex-direction:column;}
+.sp-prereq-stack-item{padding:14px 0;border-bottom:1px solid #e2e5ea;}
+.sp-prereq-stack-item:first-child{padding-top:0;}
+.sp-prereq-stack-row{display:flex;align-items:flex-start;gap:10px;padding:3px 0;font-size:12px;}
+.sp-prereq-stack-label{flex:0 0 110px;font-weight:600;color:#111827;}
+.sp-prereq-stack-val{flex:1;color:#374151;}
+.sp-prereq-stack-footer{padding-top:16px;display:flex;justify-content:flex-end;}
 .sp-prereq-status-icon{font-style:normal;display:inline-flex;width:18px;height:18px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;}
 .sp-prereq-status-icon.done{background:#dcfce7;color:#16a34a;}
 .sp-prereq-status-icon.outstanding{background:#fef3c7;color:#d97706;}
@@ -2469,6 +2472,19 @@ body.rotation-mode .ward-alloc-badge{display:none!important;}
   margin-bottom:14px;font-size:12px;color:#92400e;
 }
 .sp-prereq-attached{font-size:12px;color:#374151;margin-top:6px;}
+
+/* ── Generate confirmation dialog (empty-draft-group case) ── */
+.gen-confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:700;}
+.gen-confirm-dialog{
+  position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:701;
+  background:#fff;border-radius:8px;box-shadow:0 20px 50px rgba(0,0,0,.25);
+  width:420px;max-width:90vw;padding:20px 22px;
+}
+.gen-confirm-title{font-size:15px;font-weight:700;color:#111827;margin-bottom:12px;}
+.gen-confirm-body{font-size:13px;color:#374151;line-height:1.5;}
+.gen-confirm-list{margin:8px 0;padding-left:20px;}
+.gen-confirm-list li{margin-bottom:2px;}
+.gen-confirm-footer{margin-top:18px;display:flex;justify-content:flex-end;gap:10px;}
 
 
 .sp-sup-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);}
@@ -3168,6 +3184,23 @@ body.rotation-mode .ward-alloc-badge{display:none!important;}
          themselves stay active at all times, they are never pre-emptively disabled. ── -->
     <div id="spErrorBanner" style="display:none;margin:14px 16px 0;padding:12px 14px;background:#fef2f2;border:1px solid #fecaca;border-radius:6px;font-size:12px;color:#b91c1c;"></div>
 
+    <!-- ── NOMINATED STUDENTS (shown only when this request has students) —
+         moved above Response: allocate placement per Felix's Jul 17 grooming
+         feedback: "student information is quite important here." ── -->
+    <div class="sp-form-section" id="spStudentSection" style="display:none;">
+      <div class="sp-form-section-title">Nominated Students</div>
+      <div class="sp-student-hint" id="spStudentHint" aria-live="polite"></div>
+      <table class="sp-student-table" id="spStudentTable">
+        <caption style="position:absolute;left:-9999px;">Students nominated on this request — select which students are included in this placement group</caption>
+        <thead>
+          <tr><th scope="col" style="width:34px"><span style="position:absolute;left:-9999px;">Select</span></th><th scope="col">Student Code</th><th scope="col">Student Name</th><th scope="col">Prerequisites</th><th scope="col">Action</th></tr>
+        </thead>
+        <tbody id="spStudentTbody"></tbody>
+      </table>
+    </div>
+
+    <hr class="sp-form-divider" id="spStudentDivider" style="display:none;">
+
     <!-- ── PLACEMENT DETAILS ── -->
     <div class="sp-form-section">
       <div class="sp-form-section-title">Response: allocate placement</div>
@@ -3212,19 +3245,6 @@ body.rotation-mode .ward-alloc-badge{display:none!important;}
         </div>
 
       </div>
-    </div>
-
-    <!-- ── NOMINATED STUDENTS (shown only when this request has students) ── -->
-    <div class="sp-form-section" id="spStudentSection" style="display:none;">
-      <div class="sp-form-section-title">Nominated Students</div>
-      <div class="sp-student-hint" id="spStudentHint" aria-live="polite"></div>
-      <table class="sp-student-table" id="spStudentTable">
-        <caption style="position:absolute;left:-9999px;">Students nominated on this request — select which students are included in this placement group</caption>
-        <thead>
-          <tr><th scope="col" style="width:34px"><span style="position:absolute;left:-9999px;">Select</span></th><th scope="col">Student Code</th><th scope="col">Student Name</th><th scope="col">Prerequisites</th><th scope="col">Action</th></tr>
-        </thead>
-        <tbody id="spStudentTbody"></tbody>
-      </table>
     </div>
 
     <hr class="sp-form-divider">
@@ -3585,7 +3605,7 @@ body.rotation-mode .ward-alloc-badge{display:none!important;}
 </div>
 
 <div class="student-panel-overlay" id="prereqPanelOverlay" onclick="closePrereqPanel()" style="z-index:599;"></div>
-<div class="student-panel" id="prereqPanel" style="z-index:600;">
+<div class="student-panel" id="prereqPanel" style="z-index:600;" role="dialog" aria-modal="true" aria-labelledby="prereqPanelTitle">
   <button class="student-panel-close" onclick="closePrereqPanel()" aria-label="Close">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M18 6 6 18M6 6l12 12"/></svg>
   </button>
@@ -8913,12 +8933,42 @@ function _infoSuppliedHtml(item){
   return '';
 }
 
+let _prereqHidMainPanel = false;
+let _prereqReturnFocusEl = null;
+
 function openPrereqPanel(name, code){
   _prereqCurrentStudent = { name, code };
   _prereqCurrentItems = _buildPrereqItems(name, code);
   renderPrereqList();
+  // Devs confirmed genuine panel-stacking (2-3 deep) isn't workable — instead
+  // of layering on top of the main Allocate panel, hide it while this one is
+  // open and restore it on close. Only do this if the Allocate panel was
+  // actually open — Prerequisites can also be reached from the context bar's
+  // student links, where there's no Allocate panel open to hide/restore at all.
+  const mainPanel = document.getElementById('side-panel');
+  const mainOverlay = document.getElementById('spOverlay');
+  _prereqHidMainPanel = !!(mainPanel && mainPanel.classList.contains('open'));
+  if(_prereqHidMainPanel){
+    mainPanel.classList.remove('open');
+    if(mainOverlay) mainOverlay.classList.remove('open');
+    // The panel slides via CSS transform, not display:none — visually hidden
+    // still leaves it in the accessibility tree and tab order unless we
+    // explicitly exclude it. aria-hidden + inert (where supported) fixes both.
+    mainPanel.setAttribute('aria-hidden', 'true');
+    mainPanel.setAttribute('inert', '');
+  }
+  // Remember what had focus so it can be restored on close, per standard
+  // dialog focus-management practice — not just "focus goes somewhere," but
+  // back to the exact control that opened this panel.
+  _prereqReturnFocusEl = document.activeElement;
   document.getElementById('prereqPanelOverlay').classList.add('open');
   document.getElementById('prereqPanel').classList.add('open');
+  // Move focus into the new panel rather than leaving it on a now-hidden
+  // (or, for the context-bar case, background) element.
+  setTimeout(() => {
+    const closeBtn = document.querySelector('#prereqPanel .student-panel-close');
+    if(closeBtn) closeBtn.focus();
+  }, 50);
 }
 
 function renderPrereqList(){
@@ -8932,18 +8982,19 @@ function renderPrereqList(){
     const icon = isDone
       ? `<i class="sp-prereq-status-icon done" aria-hidden="true">✓</i><span style="position:absolute;left:-9999px;">Completed</span>`
       : `<i class="sp-prereq-status-icon outstanding" aria-hidden="true">⚠</i><span style="position:absolute;left:-9999px;">Outstanding</span>`;
-    return `<tr>
-      <td>${item.name}</td>
-      <td>${_infoSuppliedHtml(item)}</td>
-      <td>${icon}</td>
-      <td><button type="button" class="sp-student-code-link" onclick="openPrereqDetail(${i})">Edit</button></td>
-    </tr>`;
+    const info = _infoSuppliedHtml(item);
+    return `<div class="sp-prereq-stack-item">
+      <div class="sp-prereq-stack-row"><span class="sp-prereq-stack-label">Name</span><span class="sp-prereq-stack-val">${item.name}</span></div>
+      <div class="sp-prereq-stack-row"><span class="sp-prereq-stack-label">Info Supplied</span><span class="sp-prereq-stack-val">${info}</span></div>
+      <div class="sp-prereq-stack-row"><span class="sp-prereq-stack-label">Status</span><span class="sp-prereq-stack-val">${icon}</span></div>
+      <div class="sp-prereq-stack-row"><span class="sp-prereq-stack-label">Action</span><span class="sp-prereq-stack-val"><button type="button" class="sp-student-code-link" onclick="openPrereqDetail(${i})">Edit</button></span></div>
+    </div>`;
   }).join('');
 
-  body.innerHTML = `<table class="sp-prereq-table">
-    <thead><tr><th scope="col">Name</th><th scope="col">Info Supplied</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
+  body.innerHTML = `<div class="sp-prereq-stack-list">${rows}</div>
+    <div class="sp-prereq-stack-footer">
+      <button type="button" class="sp-detail-btn-cancel" onclick="closePrereqPanel()">Cancel</button>
+    </div>`;
 }
 
 let _prereqCurrentDetailIndex = null;
@@ -9054,6 +9105,26 @@ function closePrereqPanel(){
   document.getElementById('prereqPanel').classList.remove('open');
   const footer = document.getElementById('prereqPanelFooter');
   if(footer) footer.style.display = 'none';
+  // Restore the main Allocate panel only if this open/close cycle was the one
+  // that hid it — its state was never touched, just hidden.
+  if(_prereqHidMainPanel){
+    const mainPanel = document.getElementById('side-panel');
+    const mainOverlay = document.getElementById('spOverlay');
+    if(mainPanel){
+      mainPanel.classList.add('open');
+      mainPanel.removeAttribute('aria-hidden');
+      mainPanel.removeAttribute('inert');
+    }
+    if(mainOverlay) mainOverlay.classList.add('open');
+    _prereqHidMainPanel = false;
+  }
+  // Return focus to whatever originally opened this panel — the Prerequisites
+  // link in the Nominated Students table, or the student link in the context
+  // bar — rather than leaving focus stranded on a now-closed panel.
+  if(_prereqReturnFocusEl && document.body.contains(_prereqReturnFocusEl)){
+    _prereqReturnFocusEl.focus();
+  }
+  _prereqReturnFocusEl = null;
 }
 
 function _getStudentMock(name, code){
@@ -9501,19 +9572,42 @@ function _setupSpFieldsForCurrentGroup(){
     .reduce((sum, d) => sum + (d.qty||1), 0);
   const rem = Math.max(0, r.qty - genQty);
   const numInput = document.getElementById('spf-num');
-  const groupQty = spAgGroups[spAgIdx] ? spAgGroups[spAgIdx].drafts.reduce((s,d)=>s+(d.qty||1),0) : rem;
+  const storedGroupQty = spAgGroups[spAgIdx] ? spAgGroups[spAgIdx].drafts.reduce((s,d)=>s+(d.qty||1),0) : rem;
+  // Auto-cap to whatever's actually left in the shared pool, silently — no
+  // error/marker requiring manual correction. This deliberately overrides
+  // CPN-15734's originally-confirmed reactive-error model (value stays at
+  // the stale drafted amount, "Max Value: N" marker, manual fix required)
+  // per V's explicit direction: an earlier group's edit consuming the shared
+  // pool should silently reconcile every other still-open group, uniformly,
+  // whether or not the request has students — not surface as something the
+  // coordinator has to notice and fix themselves. Groups that would hit
+  // exactly 0 are already removed from the queue entirely before this point
+  // (see _simulateGroupOutcomes / the Generate confirmation dialog), so rem
+  // should never be 0 for a group that actually reaches this function.
+  const groupQty = Math.min(storedGroupQty, rem);
+  const hasStudents = !!((r.students && r.students.length) || r.studentName);
   if(numInput) {
     numInput.value = groupQty; numInput.max = rem;
-    // Student-initiated requests (SourceSystem === 'Student') never allow placement
-    // count changes — confirmed via InGenie: IncreaseRequestNumberOfPlacements is
-    // hard-blocked server-side for these, so the field is locked entirely rather
-    // than editable-then-rejected.
+    // Student-initiated (SourceSystem === 'Student'): hard business-rule lock,
+    // always 1 — confirmed via InGenie (IncreaseRequestNumberOfPlacements is
+    // hard-blocked server-side for these).
+    // Any request with students (EP-sourced multi-student included): the field
+    // becomes a read-only MIRROR of student selection, not independently
+    // editable at all — confirmed via Felix's Jul 17 grooming feedback. The
+    // actual value shown gets overwritten live by _recalcDerivedQty once
+    // renderStudentSection runs; this is just the initial/fallback state.
     const isStudentInitiated = r.sourceSystem === 'Student';
-    numInput.disabled = isStudentInitiated;
-    numInput.style.background = isStudentInitiated ? '#f3f4f6' : '';
-    numInput.style.color = isStudentInitiated ? '#6b7280' : '';
+    numInput.readOnly = hasStudents;
+    numInput.disabled = isStudentInitiated; // fully disabled only for the hard 1-lock case
+    numInput.style.background = hasStudents ? '#f3f4f6' : '';
+    numInput.style.color = hasStudents ? '#6b7280' : '';
     const hint = document.getElementById('spfNumLockedHint');
-    if(hint) hint.style.display = isStudentInitiated ? '' : 'none';
+    if(hint){
+      hint.style.display = hasStudents ? '' : 'none';
+      hint.textContent = isStudentInitiated
+        ? 'Fixed for student-initiated requests — placement count can\'t be changed.'
+        : 'Derived from student selection below — check/uncheck students to change this.';
+    }
   }
 
   // Populate Placement Details fields from request defaults
@@ -9579,40 +9673,145 @@ function spNavStep(delta){
   if(body) body.scrollTop = 0;
 }
 
+// Simulates what confirming the CURRENT group right now would leave every
+// OTHER still-draft group with, using the same shared-pool cascade already
+// established (CPN-15734): whichever group is confirmed first claims its
+// amount, later groups absorb whatever's left in order. Since groups are
+// removed from spAgGroups on confirm and never revisited, the current group
+// is always at index 0 — everything after it is genuinely not-yet-processed.
+//
+// Two explicit, deliberately asymmetric rules (confirmed against actual
+// prototype behaviour, Jul 2026):
+// 1. INCREASING the current group above its original drafted amount borrows
+//    from subsequent groups' pool, potentially shrinking or zeroing them.
+// 2. DECREASING the current group does NOT give the freed-up amount to
+//    subsequent groups — they stay at whatever they were already asking for.
+//    Any pool left over from a decrease simply goes unallocated for this
+//    generate action, rather than being silently redistributed. Users
+//    generally don't want the system reassigning something they deliberately
+//    reduced — a decrease is not implicit permission to hand it to someone else.
+//
+// Found while addressing a real gap in 15734 itself (a group can be edited
+// up to the full pool with no warning, leaving a later group unsatisfiable) —
+// same mechanism for both student and non-student flows, just reading a
+// different live source for "how many is this group asking for right now."
+function _simulateGroupOutcomes(){
+  const r = REQ_META[currentAllocReqId];
+  const result = { activeGroups: [], emptyGroups: [], totalToGenerate: 0, leftoverPool: 0 };
+  if(!r || !spAgGroups.length) return result;
+  const generatedQty = allocDraftPlacements
+    .filter(d => d.reqId === currentAllocReqId && d.status && d.status !== 'draft')
+    .reduce((sum, d) => sum + (d.qty||1), 0);
+  let pool = Math.max(0, r.qty - generatedQty);
+  const numInput = document.getElementById('spf-num');
+  const liveCurrentVal = numInput ? (parseInt(numInput.value) || 0) : 0;
+
+  spAgGroups.forEach((g, idx) => {
+    const storedQty = g.drafts.reduce((s,d)=>s+(d.qty||1), 0);
+    const qtyToUse = (idx === spAgIdx) ? liveCurrentVal : storedQty;
+    const assigned = Math.min(qtyToUse, pool);
+    pool = Math.max(0, pool - assigned);
+    if(assigned > 0){
+      result.activeGroups.push({ idx, agName: g.agName, qty: assigned });
+      result.totalToGenerate += assigned;
+    } else {
+      result.emptyGroups.push({ idx, agName: g.agName });
+    }
+  });
+  // Leftover pool = a decrease freed up capacity that nothing claimed — not
+  // an error, just informational (rule 2 above: decreases don't redistribute).
+  result.leftoverPool = pool;
+  return result;
+}
+
+let _pendingGenerateType = null;
+
+function _showGenerateConfirmDialog(type, sim){
+  _pendingGenerateType = type;
+  const body = document.getElementById('genConfirmBody');
+  if(body){
+    const activeList = sim.activeGroups.map(g =>
+      `<li>${g.agName} – ${g.qty} placement${g.qty!==1?'s':''}</li>`
+    ).join('');
+    const nEmpty = sim.emptyGroups.length;
+    let extraLines = '';
+    if(nEmpty > 0){
+      extraLines += `<div>The remaining draft group${nEmpty!==1?'s':''} contain${nEmpty===1?'s':''} no placements and will not be generated.</div>`;
+    }
+    if(sim.leftoverPool > 0){
+      // UC4 case: a decrease freed up capacity nothing claimed — not an
+      // error, just informational (decreases don't auto-redistribute).
+      // Kept generic ("placement", not "student") even for student-linked
+      // requests — the placement not being generated and the student not
+      // being placed are the same event, and this panel talks in placements
+      // everywhere else (subtitle, Number of placements field, the list
+      // above), so switching terminology just for this line would break
+      // that consistency rather than add clarity.
+      extraLines += `<div>${sim.leftoverPool} placement${sim.leftoverPool!==1?'s':''} will remain unallocated.</div>`;
+    }
+    body.innerHTML = `
+      <div>You're about to generate:</div>
+      <ul class="gen-confirm-list">${activeList}</ul>
+      ${extraLines}
+    `;
+  }
+  const overlay = document.getElementById('genConfirmOverlay');
+  const dialog = document.getElementById('genConfirmDialog');
+  if(overlay) overlay.style.display = '';
+  if(dialog) dialog.style.display = '';
+}
+
+function _cancelGenerateConfirm(){
+  _pendingGenerateType = null;
+  const overlay = document.getElementById('genConfirmOverlay');
+  const dialog = document.getElementById('genConfirmDialog');
+  if(overlay) overlay.style.display = 'none';
+  if(dialog) dialog.style.display = 'none';
+}
+
+function _proceedGenerateConfirm(){
+  const type = _pendingGenerateType;
+  const overlay = document.getElementById('genConfirmOverlay');
+  const dialog = document.getElementById('genConfirmDialog');
+  if(overlay) overlay.style.display = 'none';
+  if(dialog) dialog.style.display = 'none';
+  // Remove empty groups from the queue before executing the current group's
+  // generate — they have nothing left to generate and shouldn't be visited
+  // later. Removed highest-index-first so earlier indices don't shift.
+  const sim = _simulateGroupOutcomes();
+  const emptyIdxs = sim.emptyGroups.map(g=>g.idx).filter(idx => idx !== spAgIdx).sort((a,b)=>b-a);
+  emptyIdxs.forEach(idx => spAgGroups.splice(idx, 1));
+  _pendingGenerateType = null;
+  _executeGenerate(type);
+}
+
 function spGenerate(type){
   if(typeof spAgGroups==='undefined'||!spAgGroups.length) return generatePlacements(type);
   const group = spAgGroups[spAgIdx];
   if(!group) return;
 
   // Validate on attempted save (CPN-15734 pattern) — buttons stay active at all
-  // times; invalid attempts surface a banner at the top of the panel rather
-  // than pre-emptively disabling controls or showing the error only near the
-  // student section.
+  // times for the general case; invalid attempts surface a banner at the top
+  // of the panel. Requests with students are an explicit exception per
+  // Felix's Jul 17 grooming feedback — see _recalcDerivedQty, which disables
+  // Allocate/Publish directly at zero selected rather than banner-blocking.
   const errors = [];
   const r0 = REQ_META[currentAllocReqId];
   const numInput0 = document.getElementById('spf-num');
   const numVal0 = numInput0 ? parseInt(numInput0.value) : NaN;
+  const hasStudents0 = !!(r0 && ((r0.students && r0.students.length) || r0.studentName));
   let qtyValid = true;
-  if(r0){
+  if(hasStudents0){
+    // Derived from selection, not independently set — always structurally
+    // valid by construction. Only defensive check: at least 1 selected.
+    if(!numVal0 || numVal0 < 1){ errors.push('Select at least 1 student to generate a placement'); qtyValid = false; }
+  } else if(r0){
     const generatedQty0 = allocDraftPlacements
       .filter(d => d.reqId === currentAllocReqId && d.status && d.status !== 'draft')
       .reduce((sum, d) => sum + (d.qty||1), 0);
     const remaining0 = Math.max(0, r0.qty - generatedQty0);
     if(!numVal0 || numVal0 < 1){ errors.push('Enter a number of placements'); qtyValid = false; }
     else if(numVal0 > remaining0){ errors.push(`Number of placements can't exceed ${remaining0} remaining`); qtyValid = false; }
-  }
-  // Only check student count once the qty itself is valid — asking the
-  // coordinator to "select N students" when N is a number the system won't
-  // even accept is a contradictory, confusing pair of errors to show together.
-  // Also skipped entirely for student-sourced — fixed 1:1, no checkbox exists.
-  const studentSection0 = document.getElementById('spStudentSection');
-  const isStudentSourced0 = r0 && r0.sourceSystem === 'Student';
-  if(qtyValid && !isStudentSourced0 && studentSection0 && studentSection0.style.display !== 'none'){
-    const requiredQty0 = _currentGroupRequiredQty();
-    const checkedCount0 = [...document.querySelectorAll('.sp-student-check:not(:disabled)')].filter(c=>c.checked).length;
-    if(checkedCount0 < requiredQty0){
-      errors.push(`Select ${requiredQty0} student${requiredQty0!==1?'s':''} — you're processing ${requiredQty0} placement${requiredQty0!==1?'s':''} in this group`);
-    }
   }
   const banner = document.getElementById('spErrorBanner');
   if(errors.length){
@@ -9625,6 +9824,22 @@ function spGenerate(type){
   }
   if(banner) banner.style.display = 'none';
 
+  // Empty-draft-group check (found while addressing a gap in CPN-15734,
+  // uniform for both student and non-student flows): confirming this group
+  // may leave one or more OTHER unconfirmed groups with nothing left in the
+  // shared pool. Rather than blocking or silently dropping those groups,
+  // show a confirmation naming the final outcome, per V's spec.
+  const sim = _simulateGroupOutcomes();
+  if(sim.emptyGroups.length > 0){
+    _showGenerateConfirmDialog(type, sim);
+    return;
+  }
+  _executeGenerate(type);
+}
+
+function _executeGenerate(type){
+  const group = spAgGroups[spAgIdx];
+  if(!group) return;
   // Capture date changes and roster state from panel before generating
   const startInput = document.getElementById('spf-startdate');
   const endInput   = document.getElementById('spf-enddate');
@@ -9670,10 +9885,11 @@ function spGenerate(type){
 
   // Capture nominated-student selections (if this request has students) and assign
   // positionally to this group's placements — placement[0] gets selected student[0], etc.
-  // Matches confirmed allocation behaviour: index-based fill, no matching engine, and
-  // over-selecting doesn't block anything — only the first {total placements in this
-  // group} selected students get consumed; any excess stays selected/available for
-  // the next group.
+  // Matches confirmed allocation behaviour: index-based fill, no matching engine.
+  // Under the derived-qty model (Felix, Jul 17 grooming), the placement count
+  // always equals however many are checked — there's no longer a separate
+  // "target" to over/under-select against, so every checked student gets a slot.
+  const r0 = REQ_META[currentAllocReqId];
   const studentSection = document.getElementById('spStudentSection');
   if(studentSection && studentSection.style.display !== 'none'){
     const isStudentSourced1 = r0 && r0.sourceSystem === 'Student';
@@ -11937,6 +12153,18 @@ function closePlcDetail(){
 <!-- ══ ALLOC ACTION MODALS ══ -->
 <div class="alloc-modal-backdrop" id="allocModalBackdrop"></div>
 
+<!-- Generate confirmation — shown only when confirming the current group
+     would leave one or more other draft groups with nothing to generate -->
+<div id="genConfirmOverlay" class="gen-confirm-overlay" style="display:none;" onclick="_cancelGenerateConfirm()"></div>
+<div id="genConfirmDialog" class="gen-confirm-dialog" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="genConfirmTitle">
+  <div class="gen-confirm-title" id="genConfirmTitle">Generate placements?</div>
+  <div class="gen-confirm-body" id="genConfirmBody"></div>
+  <div class="gen-confirm-footer">
+    <button type="button" class="sp-detail-btn-cancel" onclick="_cancelGenerateConfirm()">Cancel</button>
+    <button type="button" class="sp-detail-btn-save" onclick="_proceedGenerateConfirm()">Generate</button>
+  </div>
+</div>
+
 <!-- Reassign Side Panel -->
 <div class="alloc-reassign-panel" id="allocReassignPanel">
   <div class="alloc-reassign-hdr">
@@ -12627,24 +12855,44 @@ function validateAllocQty(agId, remaining) {
   input.style.borderColor = invalid ? '#dc2626' : '#d1d5db';
 }
 
+// Keeps the panel subtitle ("Review N placements before allocating" / with
+// "Placement group X of Y" prefix) in sync with whatever the Number of
+// placements field currently shows — live, not just at group-open. 15734
+// doesn't explicitly require this (only the Min/Max markers are required to
+// be live), but leaving it static while the field itself changes live is a
+// real inconsistency once anything can change it mid-review.
+function _updateSpSubtitle(){
+  const subtitle = document.getElementById('sp-subtitle');
+  const numInput = document.getElementById('spf-num');
+  if(!subtitle || !numInput) return;
+  const n = parseInt(numInput.value) || 0;
+  const total = spAgGroups.length;
+  const groupPfx = total > 1 ? `Placement group ${spAgIdx+1} of ${total} · ` : '';
+  subtitle.textContent = `${groupPfx}${n} placement${n!==1?'s':''} to review`;
+}
+
 function validateSpfNum() {
   const r = REQ_META[currentAllocReqId];
   if(!r) return;
+  const input = document.getElementById('spf-num');
+  if(!input) return;
+  const hasStudents = !!((r.students && r.students.length) || r.studentName);
+  if(hasStudents){
+    // Derived from student selection, not independently typed — nothing to
+    // validate here on this field directly; _recalcDerivedQty owns this.
+    input.style.borderColor = '#d1d5db';
+    _updateSpSubtitle();
+    return;
+  }
   const generatedQty = allocDraftPlacements
     .filter(d => d.reqId === currentAllocReqId && d.status && d.status !== 'draft')
     .reduce((sum, d) => sum + (d.qty||1), 0);
   const remaining = Math.max(0, r.qty - generatedQty);
-  const input = document.getElementById('spf-num');
-  if(!input) return;
   const val = parseInt(input.value);
   const invalid = !val || val < 1 || val > remaining;
-  // Update placeholder/max
   input.max = remaining;
   input.style.borderColor = invalid ? '#dc2626' : '#d1d5db';
-  // Student selection's required floor is this live value, not the group's
-  // stored draft qty (which only gets reconciled at Generate) — so editing
-  // this field must immediately re-check the student count too.
-  validateSpStudents();
+  _updateSpSubtitle();
 }
 
 /* ── Linked Students — selection, shared-pool validation ── */
@@ -12652,15 +12900,30 @@ function renderStudentSection(){
   const r = REQ_META[currentAllocReqId];
   const section = document.getElementById('spStudentSection');
   const tbody = document.getElementById('spStudentTbody');
+  const divider = document.getElementById('spStudentDivider');
   if(!section || !tbody) return;
   const studs = r && (r.students || (r.studentName ? [{name:r.studentName, code:r.studentCode||r.studentId||''}] : []));
   if(!r || !studs || !studs.length){
     section.style.display = 'none';
+    if(divider) divider.style.display = 'none';
     return;
   }
   section.style.display = '';
+  if(divider) divider.style.display = '';
   const isStudentSourced = r.sourceSystem === 'Student';
   const allocatedCodes = getAllocatedStudentCodesForReq(currentAllocReqId);
+
+  // Auto-select the top N unallocated students, where N is this group's own
+  // drafted quantity (from the inline Allocate step, CPN-15741) — confirmed
+  // via Felix's Jul 17 grooming feedback: the coordinator doesn't type a
+  // number and match it with checkboxes; the system pre-picks who fills this
+  // group, and the placement count is *derived* from selection from here on,
+  // not the other way around. Capped at however many are actually available,
+  // in case fewer unallocated students remain than the group originally called for.
+  const group = spAgGroups[spAgIdx];
+  const groupTargetN = group ? group.drafts.reduce((s,d)=>s+(d.qty||1),0) : studs.length;
+  let autoSelectedSoFar = 0;
+
   tbody.innerHTML = studs.map((s,i)=>{
     const code = String(s.code||s.studentCode||('stu'+i));
     const name = s.name||s.studentName||'—';
@@ -12671,6 +12934,11 @@ function renderStudentSection(){
     const seedNum = Math.abs((name+code).split('').reduce((a,c)=>a + c.charCodeAt(0), 0));
     const prereqTotal = 8 + (seedNum % 6);
     const prereqDone  = Math.max(0, prereqTotal - (seedNum % 5));
+    let autoChecked = false;
+    if(!allocated && !isStudentSourced && autoSelectedSoFar < groupTargetN){
+      autoChecked = true;
+      autoSelectedSoFar++;
+    }
     // Student-sourced requests never present a real choice here — there is
     // exactly one student and exactly one placement, always paired. Showing
     // a fixed checkmark rather than an interactive (or disabled) checkbox
@@ -12683,18 +12951,18 @@ function renderStudentSection(){
       ? `<span class="sp-student-allocated-check" aria-hidden="true">✓</span><span style="position:absolute;left:-9999px;">${isStudentSourced ? 'Fixed — single student request' : 'Already allocated'}</span>`
       : `<input type="checkbox" class="sp-student-check" id="${safeId}"
           data-code="${code}" data-name="${name}"
-          checked
+          ${autoChecked?'checked':''}
           aria-label="${ariaLbl}"
-          onchange="validateSpStudents()">`;
+          onchange="_recalcDerivedQty()">`;
     return `<tr class="sp-student-row${allocated?' allocated':''}">
       <td>${checkboxCell}</td>
-      <td><button type="button" class="sp-student-code-link" onclick="event.stopPropagation();openStudentPanel('${nameEsc}','${code}')">${code}</button></td>
+      <td>${code}</td>
       <td>${name}${allocated?'<span class="sp-student-allocated-tag">Allocated</span>':''}</td>
       <td><button type="button" class="sp-student-code-link" onclick="event.stopPropagation();openPrereqPanel('${nameEsc}','${code}')">${prereqDone}/${prereqTotal}</button></td>
       <td><button type="button" class="sp-student-code-link" onclick="event.stopPropagation();viewStudentDetailScreen('${nameEsc}','${code}')">View</button></td>
     </tr>`;
   }).join('');
-  validateSpStudents();
+  _recalcDerivedQty();
 }
 
 function viewStudentDetailScreen(name, code){
@@ -12713,53 +12981,65 @@ function _currentGroupRequiredQty(){
   return group ? group.drafts.reduce((s,d)=>s+(d.qty||1),0) : 0;
 }
 
-function validateSpStudents(){
-  const section = document.getElementById('spStudentSection');
-  const hint = document.getElementById('spStudentHint');
-  if(!section || section.style.display === 'none'){ updateSpGenerateButtons(); return; }
-  const r = REQ_META[currentAllocReqId];
-  // Student-sourced: fixed 1:1, no checkbox exists to count — nothing to
-  // validate here at all.
-  if(r && r.sourceSystem === 'Student'){
-    if(hint){ hint.textContent = ''; hint.classList.remove('error'); }
-    updateSpGenerateButtons();
-    return;
-  }
-  const requiredQty = _currentGroupRequiredQty();
-  const checks = [...document.querySelectorAll('.sp-student-check:not(:disabled)')];
-  const checkedCount = checks.filter(c=>c.checked).length;
-  // If the qty field itself is currently invalid, don't also demand a student
-  // count based on that invalid number — fix the qty first, the student
-  // count check only makes sense once it's valid.
+// Replaced by _recalcDerivedQty — kept as a thin alias in case anything else
+// still calls this name; the field itself is read-only for student-linked
+// requests now, so there's no independent "required" number to check against.
+function _currentGroupRequiredQty(){
   const numInput = document.getElementById('spf-num');
   const numVal = numInput ? parseInt(numInput.value) : NaN;
-  const qtyMax = numInput ? parseInt(numInput.max) : NaN;
-  const qtyCurrentlyInvalid = !numVal || numVal < 1 || (qtyMax >= 0 && numVal > qtyMax);
+  return numVal && numVal > 0 ? numVal : 0;
+}
+
+// Number of Placements is DERIVED from student selection for student-linked
+// groups, not independently editable — confirmed via Felix's Jul 17 grooming
+// feedback ("weird logic" to require them to match a separately-typed number;
+// the field should just mirror however many students are checked). Checking/
+// unchecking a student live-updates the (read-only) count. Buttons genuinely
+// disable when zero are selected — Felix's explicit rule for this specific
+// case, narrower than CPN-15734's general "never disable, use a banner" rule.
+function _recalcDerivedQty(){
+  const section = document.getElementById('spStudentSection');
+  const hint = document.getElementById('spStudentHint');
+  const numInput = document.getElementById('spf-num');
+  if(!section || section.style.display === 'none'){ return; }
+  const r = REQ_META[currentAllocReqId];
+  const isStudentSourced = r && r.sourceSystem === 'Student';
+
+  let checkedCount;
+  if(isStudentSourced){
+    // Fixed 1:1 — no checkbox exists, always exactly 1.
+    checkedCount = 1;
+  } else {
+    const checks = [...document.querySelectorAll('.sp-student-check:not(:disabled)')];
+    checkedCount = checks.filter(c=>c.checked).length;
+  }
+
+  if(numInput) numInput.value = checkedCount;
+
   if(hint){
-    if(qtyCurrentlyInvalid){
-      hint.textContent = `Fix the number of placements above first.`;
-      hint.classList.remove('error');
-    } else if(checkedCount < requiredQty){
-      hint.textContent = `Select ${requiredQty} student${requiredQty!==1?'s':''} — you're processing ${requiredQty} placement${requiredQty!==1?'s':''} in this group (${checkedCount} selected).`;
+    if(checkedCount === 0){
+      hint.textContent = 'Select at least 1 student to generate a placement.';
       hint.classList.add('error');
-    } else if(checkedCount > requiredQty){
-      // Not an error — matches confirmed behaviour: only the first {requiredQty}
-      // selected (in the order shown) get assigned to this group's placements.
-      // The rest stay selected/available and carry over to the next group.
-      hint.textContent = `${checkedCount} selected — only the first ${requiredQty} will be assigned to this group. The remaining ${checkedCount-requiredQty} stay available for the next group.`;
-      hint.classList.remove('error');
     } else {
-      hint.textContent = `${checkedCount} of ${requiredQty} placement${requiredQty!==1?'s':''} matched to a student.`;
+      hint.textContent = `Generating ${checkedCount} placement${checkedCount!==1?'s':''} for ${checkedCount} selected student${checkedCount!==1?'s':''}.`;
       hint.classList.remove('error');
     }
   }
-  updateSpGenerateButtons();
+
+  const disableForZero = checkedCount === 0;
+  const btnOffer = document.getElementById('spBtnOffer');
+  const btnPublish = document.getElementById('spBtnPublish');
+  [btnOffer, btnPublish].forEach(btn=>{
+    if(btn){ btn.disabled = disableForZero; btn.style.opacity = disableForZero ? '0.45' : '1'; }
+  });
+  _updateSpSubtitle();
 }
 
 function updateSpGenerateButtons(){
-  // Buttons are never pre-emptively disabled — matches CPN-15734: validity is
-  // enforced when the coordinator attempts to save (see spGenerate's guard),
-  // surfaced in the top error banner, not by locking the controls beforehand.
+  // Buttons are never pre-emptively disabled for non-student validity —
+  // matches CPN-15734: enforced at save attempt via the top error banner.
+  // The one exception is the student-selection zero-count case, handled
+  // separately in _recalcDerivedQty per Felix's explicit rule for that case.
 }
 
 function checkDiff(fieldKey, currentVal) {
